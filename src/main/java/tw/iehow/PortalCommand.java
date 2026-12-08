@@ -1,11 +1,13 @@
 package tw.iehow;
 
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,31 +32,31 @@ public class PortalCommand {
     private static final String PORTAL_RELOAD_SUCCESS = "§aSuccessfully reloaded portal data";
     private static final String PORTAL_RELOAD_ERROR = "§cError occurred while reloading portals: %s";
 
-    private static final SuggestionProvider<CommandSourceStack> PORTAL_NAME_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PORTAL_NAME_SUGGESTIONS = SuggestionProviders.serverOnly((server, context, builder) -> {
         var portals = PortalManager.getAllPortals();
         for (PortalData portal : portals) {
             builder.suggest(portal.portalName);
         }
         return builder.buildFuture();
-    };
+    });
 
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("portal")
-            .requires(source -> source.permissions().hasPermission(
-                    new Permission.HasCommandLevel(PermissionLevel.byId(2))))
+            .requires(Commands.hasPermission(new PermissionCheck.Require(
+                    new Permission.HasCommandLevel(PermissionLevel.byId(2)))))
             .then(Commands.literal("create")
-                .then(Commands.argument("name", StringArgumentType.string())
-                    .then(Commands.argument("x1", DoubleArgumentType.doubleArg())
-                        .then(Commands.argument("y1", DoubleArgumentType.doubleArg())
-                            .then(Commands.argument("z1", DoubleArgumentType.doubleArg())
-                                .then(Commands.argument("x2", DoubleArgumentType.doubleArg())
-                                    .then(Commands.argument("y2", DoubleArgumentType.doubleArg())
-                                        .then(Commands.argument("z2", DoubleArgumentType.doubleArg())
-                                            .then(Commands.argument("server", StringArgumentType.string())
+                .then(Commands.argument("name", StringArgument.string())
+                    .then(Commands.argument("x1", DoubleArgument.doubleArg())
+                        .then(Commands.argument("y1", DoubleArgument.doubleArg())
+                            .then(Commands.argument("z1", DoubleArgument.doubleArg())
+                                .then(Commands.argument("x2", DoubleArgument.doubleArg())
+                                    .then(Commands.argument("y2", DoubleArgument.doubleArg())
+                                        .then(Commands.argument("z2", DoubleArgument.doubleArg())
+                                            .then(Commands.argument("server", StringArgument.string())
                                                 .executes(PortalCommand::createPortal))))))))))
             .then(Commands.literal("delete")
-                .then(Commands.argument("name", StringArgumentType.string())
+                .then(Commands.argument("name", StringArgument.string())
                     .suggests(PORTAL_NAME_SUGGESTIONS)
                     .executes(PortalCommand::deletePortal)))
             .then(Commands.literal("list")
@@ -65,14 +67,14 @@ public class PortalCommand {
 
     private static int createPortal(CommandContext<CommandSourceStack> context) {
         try {
-            String name = StringArgumentType.getString(context, "name");
-            double x1 = DoubleArgumentType.getDouble(context, "x1");
-            double y1 = DoubleArgumentType.getDouble(context, "y1");
-            double z1 = DoubleArgumentType.getDouble(context, "z1");
-            double x2 = DoubleArgumentType.getDouble(context, "x2");
-            double y2 = DoubleArgumentType.getDouble(context, "y2");
-            double z2 = DoubleArgumentType.getDouble(context, "z2");
-            String server = StringArgumentType.getString(context, "server");
+            String name = StringArgument.getString(context, "name");
+            double x1 = DoubleArgument.getDouble(context, "x1");
+            double y1 = DoubleArgument.getDouble(context, "y1");
+            double z1 = DoubleArgument.getDouble(context, "z1");
+            double x2 = DoubleArgument.getDouble(context, "x2");
+            double y2 = DoubleArgument.getDouble(context, "y2");
+            double z2 = DoubleArgument.getDouble(context, "z2");
+            String server = StringArgument.getString(context, "server");
 
             CommandSourceStack source = context.getSource();
             String dimension = source.getLevel().dimension().identifier().toString();
@@ -101,7 +103,7 @@ public class PortalCommand {
 
     private static int deletePortal(CommandContext<CommandSourceStack> context) {
         try {
-            String name = StringArgumentType.getString(context, "name");
+            String name = StringArgument.getString(context, "name");
 
             boolean success = PortalManager.deletePortal(name);
 
